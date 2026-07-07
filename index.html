@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>豆沙包 - AI 智能助手</title>
+  <style>
+    :root {
+      --primary: #6C3E2E;
+      --primary-light: #8B5E4C;
+      --bg: #F5F0EC;
+      --sidebar-bg: #EDE4DB;
+      --card-bg: #FFFFFF;
+      --text: #3D2E28;
+      --text-secondary: #8B7355;
+      --border: #E0D5C9;
+      --hover: #E8DED4;
+      --user-bubble: #6C3E2E;
+      --ai-bubble: #FFFFFF;
+      --shadow: 0 2px 12px rgba(60, 30, 10, 0.08);
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: var(--bg);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+      color: var(--text);
+    }
+
+    /* ====== 侧边栏 ====== */
+    .sidebar {
+      width: 260px;
+      background: var(--sidebar-bg);
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      flex-shrink: 0;
+      transition: transform 0.3s ease;
+    }
+
+    .sidebar-logo {
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sidebar-logo .logo-icon {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, #E8A87C, #D4956B);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 4px 12px rgba(212, 149, 107, 0.3);
+    }
+
+    .sidebar-logo .logo-text {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: 0.5px;
+    }
+
+    .sidebar-logo .logo-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .new-chat-btn {
+      margin: 0 16px 16px;
+      padding: 12px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+      font-weight: 500;
+    }
+
+    .new-chat-btn:hover {
+      background: var(--hover);
+      border-color: var(--primary-light);
+    }
+
+    .new-chat-btn .plus {
+      font-size: 18px;
+      font-weight: 300;
+    }
+
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 12px;
+    }
+
+    .chat-list::-webkit-scrollbar { width: 4px; }
+    .chat-list::-webkit-scrollbar-thumb { background: #d0c8bf; border-radius: 2px; }
+
+    .chat-list-title {
+      font-size: 12px;
+      color: var(--text-secondary);
+      padding: 8px 8px 12px;
+      font-weight: 500;
+    }
+
+    .chat-item {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text);
+      margin-bottom: 2px;
+      transition: all 0.15s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chat-item:hover { background: var(--hover); }
+    .chat-item.active {
+      background: var(--card-bg);
+      box-shadow: var(--shadow);
+      font-weight: 500;
+    }
+
+    .chat-item .chat-icon { font-size: 14px; opacity: 0.6; }
+
+    .sidebar-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sidebar-footer .dot {
+      width: 7px; height: 7px;
+      background: #4CAF50;
+      border-radius: 50%;
+    }
+
+    /* ====== 主区域 ====== */
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* 顶部栏 */
+    .top-bar {
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: var(--card-bg);
+    }
+
+    .top-bar .current-chat-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .top-bar .menu-btn {
+      width: 34px; height: 34px;
+      border: none; background: none;
+      font-size: 20px; cursor: pointer;
+      border-radius: 8px; color: var(--text-secondary);
+      display: none;
+      align-items: center; justify-content: center;
+    }
+
+    .top-bar .menu-btn:hover { background: var(--hover); }
+
+    .top-bar-actions {
+      display: flex; gap: 4px;
+    }
+
+    .top-bar-actions button {
+      width: 34px; height: 34px;
+      border: none; background: none;
+      font-size: 16px; cursor: pointer;
+      border-radius: 8px; color: var(--text-secondary);
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+
+    .top-bar-actions button:hover { background: var(--hover); color: var(--primary); }
+
+    /* 消息区域 */
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      background: var(--bg);
+    }
+
+    .chat-messages::-webkit-scrollbar { width: 5px; }
+    .chat-messages::-webkit-scrollbar-thumb { background: #d0c8bf; border-radius: 3px; }
+
+    /* 欢迎页 */
+    .welcome-page {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      text-align: center;
+    }
+
+    .welcome-logo {
+      width: 80px; height: 80px;
+      background: linear-gradient(135deg, #E8A87C, #D4956B);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 24px rgba(212, 149, 107, 0.25);
+    }
+
+    .welcome-page h2 {
+      font-size: 24px;
+      color: var(--text);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .welcome-page .subtitle {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 32px;
+    }
+
+    .suggestion-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      max-width: 480px;
+      width: 100%;
+    }
+
+    .suggestion-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+    }
+
+    .suggestion-card:hover {
+      border-color: var(--primary-light);
+      box-shadow: var(--shadow);
+      transform: translateY(-1px);
+    }
+
+    .suggestion-card .card-icon {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .suggestion-card .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .suggestion-card .card-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* 消息气泡 */
+    .message {
+      display: flex;
+      gap: 10px;
+      max-width: 75%;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    .message .msg-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .message.user .msg-avatar {
+      background: linear-gradient(135deg, #E8A87C, #D4956B);
+      color: white;
+    }
+
+    .message.assistant .msg-avatar {
+      background: linear-gradient(135deg, #E8A87C, #D4956B);
+      color: white;
+    }
+
+    .message .msg-bubble {
+      padding: 12px 16px;
+      border-radius: 16px;
+      line-height: 1.6;
+      font-size: 14px;
+      word-break: break-word;
+      position: relative;
+    }
+
+    .message.user .msg-bubble {
+      background: var(--user-bubble);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message.assistant .msg-bubble {
+      background: var(--ai-bubble);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+
+    .message .msg-time {
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      padding: 0 4px;
+    }
+
+    .message.user .msg-time { text-align: right; }
+
+    /* 打字动画 */
+    .typing-dots {
+      display: flex;
+      gap: 4px;
+      padding: 4px 0;
+      align-items: center;
+    }
+
+    .typing-dots span {
+      width: 6px; height: 6px;
+      background: var(--text-secondary);
+      border-radius: 50%;
+      animation: typing 1.4s infinite;
+    }
+
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes typing {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.3; }
+      30% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    /* 输入区域 */
+    .chat-input-area {
+      padding: 12px 20px 16px;
+      background: var(--bg);
+    }
+
+    .input-wrapper {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: flex-end;
+      padding: 8px 12px;
+      transition: border-color 0.2s;
+      gap: 8px;
+    }
+
+    .input-wrapper:focus-within {
+      border-color: var(--primary-light);
+      box-shadow: 0 0 0 3px rgba(108, 62, 46, 0.08);
+    }
+
+    .input-wrapper textarea {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 14px;
+      resize: none;
+      font-family: inherit;
+      line-height: 1.5;
+      max-height: 120px;
+      padding: 4px 0;
+      background: transparent;
+      color: var(--text);
+    }
+
+    .input-wrapper textarea::placeholder {
+      color: #C4B8AD;
+    }
+
+    .btn-send {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, #E8A87C, #D4956B);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s;
+      opacity: 0.5;
+    }
+
+    .btn-send.active {
+      opacity: 1;
+    }
+
+    .btn-send.active:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 12px rgba(212, 149, 107, 0.3);
+    }
+
+    .input-footer {
+      text-align: center;
+      padding: 8px 0 0;
+      font-size: 11px;
+      color: #C4B8AD;
+    }
+
+    /* 移动端适配 */
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        left: 0; top: 0; bottom: 0;
+        z-index: 100;
+        transform: translateX(-100%);
+        box-shadow: 4px 0 20px rgba(0,0,0,0.1);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .sidebar-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.3);
+        z-index: 99;
+      }
+
+      .sidebar-overlay.show { display: block; }
+
+      .top-bar .menu-btn { display: flex; }
+
+      .message { max-width: 90%; }
+
+      .suggestion-cards {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 侧边栏遮罩（移动端） -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <!-- ====== 侧边栏 ====== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🫘</div>
+      <div>
+        <div class="logo-text">豆沙包</div>
+        <div class="logo-sub">AI 智能助手</div>
+      </div>
+    </div>
+
+    <button class="new-chat-btn" onclick="newChat()">
+      <span class="plus">+</span> 新对话
+    </button>
+
+    <div class="chat-list" id="chatList">
+      <div class="chat-list-title">最近对话</div>
+    </div>
+
+    <div class="sidebar-footer">
+      <span class="dot"></span>
+      DeepSeek V4 Flash · 在线
+    </div>
+  </aside>
+
+  <!-- ====== 主区域 ====== -->
+  <div class="main-area">
+    <!-- 顶部栏 -->
+    <div class="top-bar">
+      <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+      <span class="current-chat-title" id="currentChatTitle">豆沙包</span>
+      <div class="top-bar-actions">
+        <button onclick="newChat()" title="新对话">✏️</button>
+        <button onclick="deleteCurrentChat()" title="删除对话">🗑️</button>
+      </div>
+    </div>
+
+    <!-- 消息 / 欢迎页 -->
+    <div class="chat-messages" id="chatMessages">
+      <div class="welcome-page" id="welcomePage">
+        <div class="welcome-logo">🫘</div>
+        <h2>你好，我是豆沙包</h2>
+        <p class="subtitle">你的 AI 智能助手，随时为你解答问题、聊天陪伴</p>
+        <div class="suggestion-cards">
+          <div class="suggestion-card" onclick="sendQuick('帮我写一份工作周报模板')">
+            <div class="card-icon">📝</div>
+            <div class="card-title">写作助手</div>
+            <div class="card-desc">帮你写文章、报告、邮件</div>
+          </div>
+          <div class="suggestion-card" onclick="sendQuick('用Python写一个贪吃蛇游戏')">
+            <div class="card-icon">💻</div>
+            <div class="card-title">编程帮手</div>
+            <div class="card-desc">写代码、Debug、学技术</div>
+          </div>
+          <div class="suggestion-card" onclick="sendQuick('推荐几部好看的悬疑电影')">
+            <div class="card-icon">🎬</div>
+            <div class="card-title">生活推荐</div>
+            <div class="card-desc">电影、书籍、美食推荐</div>
+          </div>
+          <div class="suggestion-card" onclick="sendQuick('给我讲个冷笑话')">
+            <div class="card-icon">😄</div>
+            <div class="card-title">闲聊陪伴</div>
+            <div class="card-desc">聊天、讲笑话、解闷</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 输入区域 -->
+    <div class="chat-input-area">
+      <div class="input-wrapper">
+        <textarea
+          id="messageInput"
+          placeholder="和豆沙包说点什么..."
+          rows="1"
+          onkeydown="handleKeyDown(event)"
+          oninput="updateSendBtn()"
+        ></textarea>
+        <button class="btn-send" id="sendBtn" onclick="sendMessage()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+      <div class="input-footer">豆沙包可能会犯错，请核实重要信息</div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = '/api/chat';
+
+    const chatMessages = document.getElementById('chatMessages');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const welcomePage = document.getElementById('welcomePage');
+    const chatList = document.getElementById('chatList');
+    const currentChatTitle = document.getElementById('currentChatTitle');
+    const sidebar = document.getElementById('sidebar');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+
+    // 对话管理
+    let conversations = [];
+    let currentConvId = null;
+    let isProcessing = false;
+
+    // 从 localStorage 加载
+    function loadConversations() {
+      try {
+        const saved = localStorage.getItem('doushabao_conversations');
+        if (saved) conversations = JSON.parse(saved);
+      } catch(e) { conversations = []; }
+      if (conversations.length === 0) {
+        newChat(false);
+      } else {
+        switchChat(conversations[0].id, false);
+      }
+      renderChatList();
+    }
+
+    function saveConversations() {
+      localStorage.setItem('doushabao_conversations', JSON.stringify(conversations));
+    }
+
+    function newChat(switchTo = true) {
+      const conv = {
+        id: Date.now().toString(),
+        title: '新对话',
+        messages: [],
+        createdAt: new Date().toISOString()
+      };
+      conversations.unshift(conv);
+      saveConversations();
+      renderChatList();
+      if (switchTo) switchChat(conv.id, true);
+    }
+
+    function switchChat(id, focus = true) {
+      currentConvId = id;
+      const conv = conversations.find(c => c.id === id);
+      if (!conv) return;
+
+      currentChatTitle.textContent = conv.title;
+
+      // 渲染消息
+      chatMessages.innerHTML = '';
+      welcomePage.style.display = 'none';
+
+      if (conv.messages.length === 0) {
+        chatMessages.appendChild(welcomePage);
+        welcomePage.style.display = '';
+      } else {
+        conv.messages.forEach(m => {
+          addMessageElement(m.content, m.role, false);
+        });
+      }
+
+      renderChatList();
+      scrollToBottom();
+      if (focus) messageInput.focus();
+
+      // 移动端关闭侧边栏
+      if (window.innerWidth <= 768) {
+        sidebar.classList.remove('open');
+        sidebarOverlay.classList.remove('show');
+      }
+    }
+
+    function deleteCurrentChat() {
+      if (conversations.length <= 1) {
+        // 清空当前对话
+        const conv = conversations.find(c => c.id === currentConvId);
+        if (conv) {
+          conv.messages = [];
+          conv.title = '新对话';
+          saveConversations();
+          switchChat(currentConvId);
+        }
+        return;
+      }
+
+      conversations = conversations.filter(c => c.id !== currentConvId);
+      saveConversations();
+      renderChatList();
+      switchChat(conversations[0].id);
+    }
+
+    function renderChatList() {
+      const listEl = chatList.querySelector('.chat-list-title');
+      chatList.innerHTML = '<div class="chat-list-title">最近对话</div>';
+
+      conversations.forEach(conv => {
+        const item = document.createElement('div');
+        item.className = 'chat-item' + (conv.id === currentConvId ? ' active' : '');
+        item.innerHTML = '<span class="chat-icon">💬</span>' + escapeHtml(conv.title);
+        item.onclick = () => switchChat(conv.id);
+        chatList.appendChild(item);
+      });
+    }
+
+    function updateSendBtn() {
+      const hasText = messageInput.value.trim().length > 0;
+      sendBtn.classList.toggle('active', hasText);
+    }
+
+    messageInput.addEventListener('input', () => {
+      messageInput.style.height = 'auto';
+      messageInput.style.height = Math.min(messageInput.scrollHeight, 120) + 'px';
+      updateSendBtn();
+    });
+
+    function handleKeyDown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+
+    function sendQuick(text) {
+      messageInput.value = text;
+      updateSendBtn();
+      sendMessage();
+    }
+
+    function toggleSidebar() {
+      sidebar.classList.toggle('open');
+      sidebarOverlay.classList.toggle('show');
+    }
+
+    async function sendMessage() {
+      if (isProcessing) return;
+      const message = messageInput.value.trim();
+      if (!message) return;
+
+      isProcessing = true;
+
+      // 隐藏欢迎页
+      if (welcomePage.parentElement) {
+        welcomePage.style.display = 'none';
+      }
+
+      // 获取当前对话
+      let conv = conversations.find(c => c.id === currentConvId);
+      if (!conv) { newChat(); conv = conversations[0]; }
+
+      // 自动更新标题
+      if (conv.messages.length === 0) {
+        conv.title = message.slice(0, 20) + (message.length > 20 ? '...' : '');
+        currentChatTitle.textContent = conv.title;
+        renderChatList();
+      }
+
+      // 添加用户消息
+      conv.messages.push({ role: 'user', content: message });
+      addMessageElement(message, 'user', true);
+
+      messageInput.value = '';
+      messageInput.style.height = 'auto';
+      updateSendBtn();
+      sendBtn.classList.remove('active');
+
+      // 显示打字动画
+      const typingId = showTyping();
+
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message }),
+        });
+
+        const data = await response.json();
+        removeTyping(typingId);
+
+        if (data.error) {
+          conv.messages.push({ role: 'assistant', content: '出错了：' + data.error });
+          addMessageElement('出错了：' + data.error, 'assistant', true);
+        } else {
+          conv.messages.push({ role: 'assistant', content: data.reply });
+          addMessageElement(data.reply, 'assistant', true);
+        }
+      } catch (error) {
+        removeTyping(typingId);
+        conv.messages.push({ role: 'assistant', content: '网络出问题了，请稍后再试 😢' });
+        addMessageElement('网络出问题了，请稍后再试 😢', 'assistant', true);
+      }
+
+      saveConversations();
+      isProcessing = false;
+      messageInput.focus();
+    }
+
+    function addMessageElement(content, role, scroll = true) {
+      const msgDiv = document.createElement('div');
+      msgDiv.className = 'message ' + role;
+
+      const time = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+
+      msgDiv.innerHTML = `
+        <div class="msg-avatar">🫘</div>
+        <div>
+          <div class="msg-bubble">${escapeHtml(content)}</div>
+          <div class="msg-time">${time}</div>
+        </div>
+      `;
+
+      chatMessages.appendChild(msgDiv);
+      if (scroll) scrollToBottom();
+    }
+
+    function showTyping() {
+      const id = 'typing-' + Date.now();
+      const div = document.createElement('div');
+      div.className = 'message assistant';
+      div.id = id;
+      div.innerHTML = `
+        <div class="msg-avatar">🫘</div>
+        <div class="msg-bubble">
+          <div class="typing-dots"><span></span><span></span><span></span></div>
+        </div>
+      `;
+      chatMessages.appendChild(div);
+      scrollToBottom();
+      return id;
+    }
+
+    function removeTyping(id) {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+
+    function scrollToBottom() {
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // 初始化
+    loadConversations();
+  </script>
+</body>
+</html>
