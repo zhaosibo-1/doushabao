@@ -528,8 +528,10 @@
 
       // 欢迎页
       const wc = welcomeContent[currentMode] || welcomeContent.default;
-      document.getElementById('welcomeTitle').textContent = wc.title;
-      document.getElementById('welcomeSubtitle').textContent = wc.subtitle;
+      const wt = document.getElementById('welcomeTitle');
+      const ws = document.getElementById('welcomeSubtitle');
+      if (wt) wt.textContent = wc.title;
+      if (ws) ws.textContent = wc.subtitle;
       messageInput.placeholder = wc.placeholder;
     }
 
@@ -545,11 +547,11 @@
       const sidebarAv = document.getElementById('sidebarAvatar');
       const welcomeAv = document.getElementById('welcomeAvatar');
       if (url) {
-        sidebarAv.innerHTML = `<img src="${url}" alt="avatar">`;
-        welcomeAv.innerHTML = `<img src="${url}" alt="avatar">`;
+        if (sidebarAv) sidebarAv.innerHTML = `<img src="${url}" alt="avatar">`;
+        if (welcomeAv) welcomeAv.innerHTML = `<img src="${url}" alt="avatar">`;
       } else {
-        sidebarAv.innerHTML = '\ud83e\uded8';
-        welcomeAv.innerHTML = '\ud83e\uded8';
+        if (sidebarAv) sidebarAv.innerHTML = '\ud83e\uded8';
+        if (welcomeAv) welcomeAv.innerHTML = '\ud83e\uded8';
       }
     }
 
@@ -724,12 +726,21 @@
         switchMode(conv.mode);
       }
 
+      const wpHTML = welcomePage.outerHTML;
       chatMessages.innerHTML = '';
-      welcomePage.style.display = 'none';
 
       if (conv.messages.length === 0) {
-        chatMessages.appendChild(welcomePage);
-        welcomePage.style.display = '';
+        chatMessages.innerHTML = wpHTML;
+        // 重新获取 welcomePage 引用
+        const newWP = document.getElementById('welcomePage');
+        if (newWP) {
+          newWP.style.display = '';
+          // 重新绑定 suggestion cards
+          newWP.querySelectorAll('.suggestion-card').forEach(card => {
+            const onclick = card.getAttribute('onclick');
+            if (onclick) card.onclick = new Function(onclick);
+          });
+        }
       } else {
         conv.messages.forEach(m => {
           addMessageElement(m.content, m.role, false);
