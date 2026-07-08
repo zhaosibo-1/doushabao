@@ -359,25 +359,25 @@
         <h2 id="welcomeTitle">你好，我是豆沙包</h2>
         <p class="subtitle" id="welcomeSubtitle">你的 AI 智能助手，随时为你解答问题、聊天陪伴</p>
         <div class="suggestion-cards" id="suggestionCards">
-          <div class="suggestion-card" onclick="sendQuick('帮我写一份工作周报模板')">
+          <div class="suggestion-card">
             <div class="card-icon">📝</div>
             <div class="card-title">写作助手</div>
-            <div class="card-desc">帮你写文章、报告、邮件</div>
+            <div class="card-desc">我可以帮你写文章、报告、邮件哦～</div>
           </div>
-          <div class="suggestion-card" onclick="sendQuick('用Python写一个贪吃蛇游戏')">
+          <div class="suggestion-card">
             <div class="card-icon">💻</div>
             <div class="card-title">编程帮手</div>
-            <div class="card-desc">写代码、Debug、学技术</div>
+            <div class="card-desc">想写什么代码？跟我说就行～</div>
           </div>
-          <div class="suggestion-card" onclick="sendQuick('推荐几部好看的悬疑电影')">
+          <div class="suggestion-card">
             <div class="card-icon">🎬</div>
             <div class="card-title">生活推荐</div>
-            <div class="card-desc">电影、书籍、美食推荐</div>
+            <div class="card-desc">电影、书籍、美食，我都能推荐～</div>
           </div>
-          <div class="suggestion-card" onclick="sendQuick('给我讲个冷笑话')">
+          <div class="suggestion-card">
             <div class="card-icon">😄</div>
             <div class="card-title">闲聊陪伴</div>
-            <div class="card-desc">聊天、讲笑话、解闷</div>
+            <div class="card-desc">无聊了？我陪你聊天讲笑话～</div>
           </div>
         </div>
       </div>
@@ -805,9 +805,8 @@
     }
 
     function sendQuick(text) {
-      messageInput.value = text;
-      updateSendBtn();
-      sendMessage();
+      // 建议卡片点击后不做任何事，等待用户自行输入
+      messageInput.focus();
     }
 
     function toggleSidebar() {
